@@ -334,6 +334,30 @@ it("enforces the free plan, keeps checkout from changing it, and lets an adminis
   await json("/api/admin/plans/starter", { method: "PATCH", token, body: { monthlyPriceCents: 2900 } });
 });
 
+it("revokes every session when a refresh token is presented twice", async () => {
+  const owner = await json<{ refreshToken: string }>("/api/auth/register", {
+    method: "POST",
+    body: { name: "Reva Lind", email: "reva@atelier.test", password: "correct-horse", organizationName: "Reuse Workshop" },
+  });
+  expect(owner.status).toBe(201);
+  const rotated = await json<{ refreshToken: string }>("/api/auth/refresh", {
+    method: "POST",
+    body: { refreshToken: owner.body.refreshToken },
+  });
+  expect(rotated.status).toBe(200);
+  const reused = await json<{ error: { code: string } }>("/api/auth/refresh", {
+    method: "POST",
+    body: { refreshToken: owner.body.refreshToken },
+  });
+  expect(reused.status).toBe(401);
+  expect(reused.body.error.code).toBe("session_reused");
+  const family = await json("/api/auth/refresh", {
+    method: "POST",
+    body: { refreshToken: rotated.body.refreshToken },
+  });
+  expect(family.status).toBe(401);
+});
+
 async function grant(organizationId: string, code: "free" | "starter" | "studio" | "business") {
   const prisma = app.get(PrismaService);
   const plan = await prisma.plan.findUniqueOrThrow({ where: { code } });

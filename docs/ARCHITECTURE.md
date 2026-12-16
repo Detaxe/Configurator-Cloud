@@ -62,6 +62,6 @@ The browser and the API both call `evaluateConfiguration` and `quoteConfiguratio
 
 ## Authentication
 
-Access tokens are HS256 JWTs, type `access`, with a 15 minute lifetime. Refresh tokens are random, stored as SHA-256, and rotated. The browser sends `Authorization: Bearer`. Passwords are hashed with bcrypt at cost 12. Register and login are limited to 10 requests a minute per IP. Lead submission is limited to 20.
+Access tokens are HS256 JWTs, type `access`, with a 15 minute lifetime. Refresh tokens are random, stored as SHA-256, and rotated. Presenting a refresh token that was already rotated revokes every remaining refresh token for that user. The browser sends `Authorization: Bearer`. Passwords are hashed with bcrypt at cost 12. Register and login are limited to 10 requests a minute per IP. Lead submission is limited to 20. Those limits live in process memory. Each API process logs one JSON line per finished request: method, path without the query string, status, and duration. The line does not include the body or the authorization header.
 
 CORS allows the web and configurator origins. The JSON body limit is 2 MB. The public app sends `Content-Security-Policy: frame-ancestors *` and does not set `X-Frame-Options`, so a manufacturer page can embed it.

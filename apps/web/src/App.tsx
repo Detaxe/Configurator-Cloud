@@ -11,6 +11,7 @@ import { OverviewPage } from "./pages/overview";
 import { ProjectPage } from "./pages/project";
 import { ProjectsPage } from "./pages/projects";
 import { SettingsPage } from "./pages/settings";
+import { PageMeta } from "./meta";
 import { useSession } from "./session";
 import { AppShell } from "./shell";
 import { DocsPage, FeaturesPage, HomePage, HowPage, PricingPage, SiteFrame, UseCasesPage } from "./site";
@@ -21,6 +22,7 @@ const AssetsPage = lazy(() => import("./pages/assets").then((module) => ({ defau
 export function App() {
   return (
     <div data-theme="paper" className="min-h-dvh">
+      <PageMeta />
       <Routes>
         <Route element={<SiteFrame />}>
           <Route path="/" element={<HomePage />} />

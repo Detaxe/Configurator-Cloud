@@ -35,7 +35,7 @@ Engines do not query these tables.
 
 `CustomerConfiguration` stores the evaluated state, the server `priceMinor`, the currency, and the quote JSON. It points at the publication and the version that produced it.
 
-`Lead` is one-to-one with a customer configuration and belongs to the organization. The dashboard lists the latest 100 leads.
+`Lead` is one-to-one with a customer configuration and belongs to the organization. The dashboard lists the latest 200 leads. CSV export lists up to 5,000. `Lead.status` is `NEW`, `IN_REVIEW`, `QUOTED`, `WON`, `LOST`, or `ARCHIVED`.
 
 ## Indexes
 

@@ -30,6 +30,10 @@ export function Shopper({
   const signature = JSON.stringify(evaluation.state);
 
   useEffect(() => {
+    globalThis.document.title = mode === "preview" ? `Preview · ${document.product.name}` : document.product.name;
+  }, [document.product.name, mode]);
+
+  useEffect(() => {
     const handle = window.setTimeout(() => {
       const request =
         mode === "preview" && previewKey ? client.quotePreview(previewKey, evaluation.state) : slug ? client.quotePublished(slug, evaluation.state) : null;

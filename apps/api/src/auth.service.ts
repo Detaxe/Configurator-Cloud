@@ -39,10 +39,20 @@ export class AuthService {
   async refresh(refreshToken: string) {
     const tokenHash = sha256(refreshToken);
     const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash } });
-    if (!stored || stored.revokedAt || stored.expiresAt.getTime() < Date.now()) {
+    if (!stored || stored.expiresAt.getTime() < Date.now()) {
       throw new AppException(HttpStatus.UNAUTHORIZED, "unauthorized", "Sign in to continue.");
     }
-    await this.prisma.refreshToken.update({ where: { id: stored.id }, data: { revokedAt: new Date() } });
+    const rotated = await this.prisma.refreshToken.updateMany({
+      where: { id: stored.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (rotated.count === 0) {
+      await this.prisma.refreshToken.updateMany({
+        where: { userId: stored.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      throw new AppException(HttpStatus.UNAUTHORIZED, "session_reused", "This session was already used. Sign in again.");
+    }
     return this.issue(stored.userId);
   }
 

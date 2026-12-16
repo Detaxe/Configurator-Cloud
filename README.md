@@ -44,4 +44,4 @@ The API integration test uses `configurator_test`. Create that database before `
 
 ## Documentation
 
-Architecture and engine contracts are in `docs/`. `AGENTS.md` records the constraints for later changes.
+Architecture and engine contracts are in `docs/`. Start with `docs/PROJECT_STATUS.md` for what is finished, `docs/DEPLOYMENT.md` for a trial host, and `docs/KNOWN_ISSUES.md` for what is still open. `AGENTS.md` records the constraints for later changes.
