@@ -10,7 +10,7 @@ pnpm test
 pnpm test:e2e
 ```
 
-`pnpm test` builds the packages, runs their unit tests, then runs `apps/api/src/flow.test.ts`. That file migrates `configurator_test` and truncates tenant data. Create the database before the first run:
+`pnpm typecheck` builds the packages first. Their published types point at `dist`, so a clean checkout cannot typecheck the apps until that build exists. `pnpm test` builds the packages again, runs their unit tests, then runs `apps/api/src/flow.test.ts`. That file migrates `configurator_test` and truncates tenant data. Create the database before the first run:
 
 ```text
 postgresql://configurator:configurator@127.0.0.1:5432/configurator_test
