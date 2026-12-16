@@ -1,0 +1,20 @@
+{
+  "name": "configurator-studio",
+  "private": true,
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter \"./packages/*\" build && pnpm -r --filter \"./apps/*\" build",
+    "test": "pnpm -r --filter \"./packages/*\" build && pnpm -r --filter \"./packages/*\" test && pnpm --filter @configurator/api test",
+    "dev": "pnpm -r --filter \"./packages/*\" build && pnpm --parallel --filter @configurator/api --filter @configurator/web --filter @configurator/configurator dev",
+    "db:migrate": "pnpm --filter @configurator/api exec prisma migrate deploy",
+    "db:seed": "pnpm --filter @configurator/api exec prisma db seed",
+    "typecheck": "pnpm -r --filter \"./packages/*\" build && pnpm --filter @configurator/api exec tsc -p tsconfig.json --noEmit && pnpm --filter @configurator/web exec tsc -p tsconfig.json --noEmit && pnpm --filter @configurator/configurator exec tsc -p tsconfig.json --noEmit",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

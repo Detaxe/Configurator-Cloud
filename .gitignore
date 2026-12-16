@@ -1,0 +1,17 @@
+node_modules
+dist
+.turbo
+.env
+.env.local
+apps/api/.env
+apps/api/src/generated
+data
+coverage
+test-results
+playwright-report
+e2e/output
+*.tsbuildinfo
+.DS_Store
+apps/web/dist
+apps/configurator/dist
+apps/api/dist

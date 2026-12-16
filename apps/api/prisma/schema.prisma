@@ -1,0 +1,466 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum AssetKind {
+  MODEL
+  TEXTURE
+  IMAGE
+}
+
+enum PublicationStatus {
+  ACTIVE
+  UNPUBLISHED
+}
+
+enum PriceMode {
+  NONE
+  FIXED
+  PERCENT_OF_BASE
+}
+
+enum OptionSelection {
+  SINGLE
+  MULTIPLE
+}
+
+enum PlatformRole {
+  USER
+  PLATFORM_ADMIN
+}
+
+enum WorkspaceKind {
+  PERSONAL
+  TEAM
+}
+
+enum LeadStatus {
+  NEW
+  IN_REVIEW
+  QUOTED
+  WON
+  LOST
+  ARCHIVED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+}
+
+enum BillingProviderKind {
+  MANUAL
+  STRIPE
+}
+
+enum TransactionStatus {
+  PENDING
+  PAID
+  FAILED
+  VOID
+}
+
+enum UsageMetric {
+  CONFIGURATOR_VIEW
+  LEAD_CREATED
+}
+
+model User {
+  id              String               @id @default(cuid())
+  email           String               @unique
+  name            String
+  passwordHash    String
+  platformRole    PlatformRole         @default(USER)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  memberships     OrganizationMember[]
+  refreshTokens   RefreshToken[]
+  versions        ConfiguratorVersion[]
+  invitationsSent Invitation[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Organization {
+  id             String                @id @default(cuid())
+  name           String
+  slug           String                @unique
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  members        OrganizationMember[]
+  workspaces     Workspace[]
+  projects       Project[]
+  assets         Asset[]
+  configurators  Configurator[]
+  publications   Publication[]
+  leads          Lead[]
+  subscription   Subscription?
+  invitations    Invitation[]
+  usageEvents    UsageEvent[]
+  auditEvents    AuditEvent[]
+  transactions   BillingTransaction[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           MemberRole
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Workspace {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  kind           WorkspaceKind
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  projects       Project[]
+
+  @@index([organizationId])
+}
+
+model Project {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspaceId    String
+  workspace      Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  name           String
+  description    String         @default("")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  configurators  Configurator[]
+
+  @@index([organizationId, updatedAt])
+  @@index([workspaceId])
+}
+
+model Configurator {
+  id             String                @id @default(cuid())
+  organizationId String
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectId      String
+  project        Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name           String
+  draft          Json
+  schemaVersion  String
+  previewKey     String?               @unique
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  versions       ConfiguratorVersion[]
+  product        Product?
+  optionGroups   OptionGroup[]
+  rules          ConfigurationRule[]
+  priceRules     PriceRule[]
+  publications   Publication[]
+
+  @@index([organizationId])
+  @@index([projectId])
+}
+
+model ConfiguratorVersion {
+  id             String                  @id @default(cuid())
+  configuratorId String
+  configurator   Configurator            @relation(fields: [configuratorId], references: [id], onDelete: Cascade)
+  versionNumber  Int
+  document       Json
+  contentHash    String
+  createdById    String?
+  createdBy      User?                   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime                @default(now())
+  publications   Publication[]
+  configurations CustomerConfiguration[]
+
+  @@unique([configuratorId, versionNumber])
+  @@index([contentHash])
+}
+
+model Asset {
+  id             String             @id @default(cuid())
+  organizationId String
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  kind           AssetKind
+  filename       String
+  mimeType       String
+  byteSize       Int
+  storageKey     String             @unique
+  checksum       String
+  createdAt      DateTime           @default(now())
+  components     ProductComponent[]
+
+  @@index([organizationId, createdAt])
+}
+
+model Product {
+  id             String             @id @default(cuid())
+  configuratorId String             @unique
+  configurator   Configurator       @relation(fields: [configuratorId], references: [id], onDelete: Cascade)
+  organizationId String
+  name           String
+  sku            String?
+  basePriceMinor Int
+  currency       String
+  components     ProductComponent[]
+}
+
+model ProductComponent {
+  id              String  @id @default(cuid())
+  productId       String
+  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  key             String
+  name            String
+  required        Boolean
+  defaultIncluded Boolean
+  priceMinor      Int
+  sortOrder       Int
+  meshAssetId     String?
+  meshAsset       Asset?  @relation(fields: [meshAssetId], references: [id], onDelete: SetNull)
+
+  @@unique([productId, key])
+  @@index([productId])
+}
+
+model OptionGroup {
+  id             String          @id @default(cuid())
+  configuratorId String
+  configurator   Configurator    @relation(fields: [configuratorId], references: [id], onDelete: Cascade)
+  key            String
+  name           String
+  selection      OptionSelection
+  required       Boolean
+  sortOrder      Int
+  options        Option[]
+
+  @@unique([configuratorId, key])
+  @@index([configuratorId])
+}
+
+model Option {
+  id          String      @id @default(cuid())
+  groupId     String
+  group       OptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  key         String
+  name        String
+  priceMode   PriceMode
+  amountMinor Int         @default(0)
+  bps         Int         @default(0)
+  materialKey String?
+  sortOrder   Int
+
+  @@unique([groupId, key])
+}
+
+model ConfigurationRule {
+  id             String       @id @default(cuid())
+  configuratorId String
+  configurator   Configurator @relation(fields: [configuratorId], references: [id], onDelete: Cascade)
+  name           String
+  definition     Json
+  sortOrder      Int
+
+  @@index([configuratorId])
+}
+
+model PriceRule {
+  id             String       @id @default(cuid())
+  configuratorId String
+  configurator   Configurator @relation(fields: [configuratorId], references: [id], onDelete: Cascade)
+  name           String
+  definition     Json
+  sortOrder      Int
+
+  @@index([configuratorId])
+}
+
+model Publication {
+  id             String                  @id @default(cuid())
+  configuratorId String
+  configurator   Configurator            @relation(fields: [configuratorId], references: [id], onDelete: Cascade)
+  versionId      String
+  version        ConfiguratorVersion     @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  publicSlug     String                  @unique
+  status         PublicationStatus
+  publishedAt    DateTime?
+  unpublishedAt  DateTime?
+  createdAt      DateTime                @default(now())
+  configurations CustomerConfiguration[]
+  leads          Lead[]
+
+  @@index([configuratorId])
+  @@index([organizationId])
+}
+
+model CustomerConfiguration {
+  id            String              @id @default(cuid())
+  publicationId String
+  publication   Publication         @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  versionId     String
+  version       ConfiguratorVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  state         Json
+  priceMinor    Int
+  currency      String
+  quote         Json
+  createdAt     DateTime            @default(now())
+  lead          Lead?
+
+  @@index([publicationId])
+}
+
+model Lead {
+  id                      String                @id @default(cuid())
+  organizationId          String
+  organization            Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  publicationId           String
+  publication             Publication           @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  customerConfigurationId String                @unique
+  customerConfiguration   CustomerConfiguration @relation(fields: [customerConfigurationId], references: [id], onDelete: Cascade)
+  name                    String
+  email                   String
+  phone                   String?
+  message                 String                @default("")
+  status                  LeadStatus            @default(NEW)
+  createdAt               DateTime              @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([publicationId])
+  @@index([organizationId, status])
+}
+
+model Plan {
+  id                String         @id @default(cuid())
+  code              String         @unique
+  name              String
+  monthlyPriceCents Int
+  currency          String
+  limits            Json
+  features          Json
+  reserved          Json
+  sortOrder         Int
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  subscriptions     Subscription[]
+}
+
+model Subscription {
+  id                     String              @id @default(cuid())
+  organizationId         String              @unique
+  organization           Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  planId                 String
+  plan                   Plan                @relation(fields: [planId], references: [id], onDelete: Restrict)
+  status                 SubscriptionStatus
+  provider               BillingProviderKind
+  providerCustomerId     String?
+  providerSubscriptionId String?
+  currentPeriodStart     DateTime
+  currentPeriodEnd       DateTime
+  cancelAtPeriodEnd      Boolean             @default(false)
+  limitOverrides         Json?
+  featureOverrides       Json?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  transactions           BillingTransaction[]
+
+  @@index([planId])
+}
+
+model BillingTransaction {
+  id             String              @id @default(cuid())
+  organizationId String
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscriptionId String?
+  subscription   Subscription?       @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  provider       BillingProviderKind
+  providerRef    String?
+  amountCents    Int
+  currency       String
+  status         TransactionStatus
+  description    String
+  planCode       String
+  createdAt      DateTime            @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model Invitation {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           MemberRole
+  tokenHash      String       @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  invitedById    String
+  invitedBy      User         @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, email])
+}
+
+model UsageEvent {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  metric         UsageMetric
+  quantity       Int          @default(1)
+  occurredAt     DateTime     @default(now())
+  subjectType    String?
+  subjectId      String?
+  dedupeKey      String?      @unique
+  metadata       Json?
+
+  @@index([organizationId, metric, occurredAt])
+}
+
+model AuditEvent {
+  id             String        @id @default(cuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorUserId    String?
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([createdAt])
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}

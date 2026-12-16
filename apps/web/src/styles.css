@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "@configurator/ui/tokens.css";
+
+a {
+  color: inherit;
+}
+
+a[aria-current="page"] {
+  color: var(--accent);
+}

@@ -1,0 +1,48 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: configurator
+          POSTGRES_PASSWORD: configurator
+          POSTGRES_DB: configurator
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U configurator -d configurator"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://configurator:configurator@127.0.0.1:5432/configurator_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Create the test database
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          PGPASSWORD=configurator psql -h 127.0.0.1 -U configurator -d configurator -c "CREATE DATABASE configurator_test;"
+      - name: Generate the Prisma client
+        run: pnpm --filter @configurator/api exec prisma generate
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
