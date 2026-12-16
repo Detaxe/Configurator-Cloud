@@ -458,3 +458,9 @@ model AuditEvent {
   @@index([organizationId, createdAt])
   @@index([createdAt])
 }
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}

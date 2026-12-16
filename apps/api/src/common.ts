@@ -95,19 +95,25 @@ export function parseBody<T>(schema: ZodType<T>, body: unknown): T {
   return result.data;
 }
 
-const buckets = new Map<string, { count: number; reset: number }>();
+type RateLimitDb = {
+  $queryRaw: <T = unknown>(query: TemplateStringsArray, ...values: unknown[]) => Promise<T>;
+};
 
-export function consumeRate(key: string, limit: number, windowMs: number): void {
-  const now = Date.now();
-  const current = buckets.get(key);
-  if (!current || current.reset < now) {
-    buckets.set(key, { count: 1, reset: now + windowMs });
-    return;
-  }
-  if (current.count >= limit) {
+export async function consumeRate(db: RateLimitDb, key: string, limit: number, windowMs: number): Promise<void> {
+  const now = new Date();
+  const resetAt = new Date(now.getTime() + windowMs);
+  const rows = await db.$queryRaw<Array<{ count: number }>>`
+    INSERT INTO "RateLimitBucket" ("key", "count", "resetAt")
+    VALUES (${key}, 1, ${resetAt})
+    ON CONFLICT ("key") DO UPDATE
+    SET
+      "count" = CASE WHEN "RateLimitBucket"."resetAt" <= ${now} THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
+      "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" <= ${now} THEN ${resetAt} ELSE "RateLimitBucket"."resetAt" END
+    RETURNING "count"
+  `;
+  if (Number(rows[0]?.count ?? 1) > limit) {
     throw new AppException(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Too many requests. Wait a moment and try again.");
   }
-  current.count += 1;
 }
 
 export function clientKey(request: Request, name: string): string {

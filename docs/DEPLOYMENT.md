@@ -61,7 +61,7 @@ Replace the invalid hosts with the real ones. An empty `VITE_API_URL` is only co
 pnpm --filter @configurator/api exec prisma migrate deploy
 ```
 
-`GET /api/health` runs `SELECT 1` and returns `{ "ok": true }`. A database outage fails the check.
+`GET /api/health` runs `SELECT 1` and returns `{ "ok": true }`. A database outage fails the check. Register, login, and public-request limits are rows in that same database, so they apply across every API process that uses it.
 
 ## Backups
 

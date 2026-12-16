@@ -16,13 +16,14 @@ The commercial path works locally: register, organization, project, editor, save
 - Billing request records a pending transaction and does not change the plan.
 - Marketing pages, dashboard sections, and invite links on Business. Email is not sent.
 - Refresh-token reuse revokes the user's other refresh tokens.
+- Register, login, and public-request rate limits are rows in Postgres, shared by every API process.
 - API request log, health check that runs `SELECT 1`, Docker build of the API including the billing package, and a GitHub Actions test workflow.
 
 ## Not done
 
 - A live Vercel (or any other) deployment. The frontends have `vercel.json`. The API is a container. See `DEPLOYMENT.md`.
 - Card payments, email delivery, custom domains, an external API, white label, marketplace, AI credits, agency workspaces, and asset packs.
-- Rate limits that survive a restart or apply across more than one API process.
+- `TRUST_PROXY` stays false until a proxy replaces the forwarded client address. Behind a proxy, rate limits would otherwise share one bucket.
 - A sitemap. It needs the production hostname, which is not chosen.
 - Object storage in the default local setup. Multi-instance API hosts must set `ASSET_STORAGE=s3`.
 

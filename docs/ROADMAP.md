@@ -46,8 +46,7 @@ Depends on nothing outside the repo. Email depends on an SMTP account that is no
 
 - [x] Form: name, phone, email, comment, configuration, server total
 - [x] List, status, configuration view, CSV
-- [x] In-memory rate limit of 20 requests a minute per IP
-- [ ] A shared rate-limit store for more than one API process
+- [x] Rate limit of 20 requests a minute per IP, stored in Postgres and shared by every API process
 
 ## Phase 6 — Monetization
 
@@ -90,7 +89,6 @@ Priority: do this only after a provider account exists. Do not simulate a succes
 - [x] Vercel rewrites for the two frontends
 - [x] CI workflow for typecheck and `pnpm test`
 - [ ] A deployed trial environment
-- [ ] Persistent rate limits
 - [ ] Database backups operated by the host (the procedure is in `DEPLOYMENT.md`)
 
 Priority for the next session: the deployed trial. It depends on accounts for Vercel, Postgres, and object storage. The repository cannot create those accounts.

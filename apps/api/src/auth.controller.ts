@@ -3,6 +3,7 @@ import type { Request } from "express";
 import { z } from "zod";
 import { AuthService } from "./auth.service";
 import { AuthGuard, clientKey, consumeRate, CurrentUser, parseBody, type AuthUser } from "./common";
+import { PrismaService } from "./prisma.service";
 
 const credentials = {
   email: z.string().trim().email().max(180),
@@ -20,18 +21,21 @@ const refreshSchema = z.object({ refreshToken: z.string().min(20) });
 
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Post("register")
-  register(@Req() request: Request, @Body() body: unknown) {
-    consumeRate(clientKey(request, "register"), 10, 60_000);
+  async register(@Req() request: Request, @Body() body: unknown) {
+    await consumeRate(this.prisma, clientKey(request, "register"), 10, 60_000);
     return this.auth.register(parseBody(registerSchema, body));
   }
 
   @Post("login")
   @HttpCode(HttpStatus.OK)
-  login(@Req() request: Request, @Body() body: unknown) {
-    consumeRate(clientKey(request, "login"), 10, 60_000);
+  async login(@Req() request: Request, @Body() body: unknown) {
+    await consumeRate(this.prisma, clientKey(request, "login"), 10, 60_000);
     const input = parseBody(loginSchema, body);
     return this.auth.login(input.email, input.password);
   }

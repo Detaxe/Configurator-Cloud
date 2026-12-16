@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
 import { validateDocument, type ConfiguratorDocument } from "@configurator/config-schema";
 import { createDefaultState } from "@configurator/configuration-engine";
+import { AppException, consumeRate } from "./common";
 import { createApp } from "./main";
 import { PrismaService } from "./prisma.service";
 
@@ -23,7 +24,7 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${port}`;
   const prisma = app.get(PrismaService);
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "AuditEvent", "UsageEvent", "BillingTransaction", "Invitation", "Lead", "CustomerConfiguration", "Publication", "ConfiguratorVersion", "Option", "OptionGroup", "ProductComponent", "Product", "ConfigurationRule", "PriceRule", "Asset", "Configurator", "Project", "Workspace", "Subscription", "OrganizationMember", "Organization", "RefreshToken", "User" CASCADE',
+    'TRUNCATE TABLE "RateLimitBucket", "AuditEvent", "UsageEvent", "BillingTransaction", "Invitation", "Lead", "CustomerConfiguration", "Publication", "ConfiguratorVersion", "Option", "OptionGroup", "ProductComponent", "Product", "ConfigurationRule", "PriceRule", "Asset", "Configurator", "Project", "Workspace", "Subscription", "OrganizationMember", "Organization", "RefreshToken", "User" CASCADE',
   );
 });
 
@@ -356,6 +357,17 @@ it("revokes every session when a refresh token is presented twice", async () => 
     body: { refreshToken: rotated.body.refreshToken },
   });
   expect(family.status).toBe(401);
+});
+
+it("keeps the rate limit in the database", async () => {
+  const prisma = app.get(PrismaService);
+  const key = `register:rate-${Date.now()}`;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    await consumeRate(prisma, key, 10, 60_000);
+  }
+  await expect(consumeRate(prisma, key, 10, 60_000)).rejects.toBeInstanceOf(AppException);
+  const stored = await prisma.rateLimitBucket.findUniqueOrThrow({ where: { key } });
+  expect(stored.count).toBe(11);
 });
 
 async function grant(organizationId: string, code: "free" | "starter" | "studio" | "business") {

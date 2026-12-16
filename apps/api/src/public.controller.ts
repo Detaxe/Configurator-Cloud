@@ -48,7 +48,7 @@ export class PublicController {
 
   @Post("configurators/:slug/leads")
   async lead(@Req() request: Request, @Param("slug") slug: string, @Body() body: unknown) {
-    consumeRate(clientKey(request, "lead"), 20, 60_000);
+    await consumeRate(this.prisma, clientKey(request, "lead"), 20, 60_000);
     const publication = await this.active(slug);
     await this.entitlements.assertCanAcceptLead(publication.organizationId);
     const input = parseBody(leadSchema, body);

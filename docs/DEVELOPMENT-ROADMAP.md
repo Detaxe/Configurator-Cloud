@@ -18,7 +18,7 @@
 
 1. Replace the procedural sofa with manufacturer GLBs without changing the document contract. The procedural modules now share one metric set and join through attachment attributes.
 2. Background jobs for asset processing. The API currently sniffs and stores the original bytes.
-3. Persistent rate limits. Refresh-token reuse now revokes the user's other sessions. The current limits are still in memory, so they reset on restart and are not shared by more than one API process.
+3. `TRUST_PROXY` must stay false unless a proxy replaces `X-Forwarded-For` with the client address. Rate limits now live in `RateLimitBucket` and are shared by every API process on that database. Refresh-token reuse revokes the user's other sessions.
 4. A production static host for `apps/configurator` that keeps `frame-ancestors` and does not send `X-Frame-Options: DENY`.
 
 ## Explicitly later

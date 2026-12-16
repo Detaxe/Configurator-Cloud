@@ -32,6 +32,7 @@ GitHub Actions (`.github/workflows/test.yml`) runs typecheck and `pnpm test` aga
 - A platform administrator can assign Business. The public configurator then accepts a lead, and analytics reports the recorded view and request.
 - An edited plan price is what `GET /api/plans` returns. The test restores €29.00.
 - Reusing a refresh token returns 401 `session_reused` and the rotated token stops working too.
+- The eleventh call with the same rate-limit key in one minute throws, and the count is stored in `RateLimitBucket`.
 
 ## What Playwright covers
 

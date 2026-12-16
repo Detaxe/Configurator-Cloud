@@ -18,11 +18,11 @@ Checkout returns `unavailable`. A plan changes only when a platform administrato
 
 Resolution: implement a real provider behind `BillingProvider` and keep the pending state until the provider confirms the charge. Do not add a fake success.
 
-### Rate limits are per process
+### The client IP is the socket address
 
-Register (10/minute), login (10/minute), and public leads (20/minute) use an in-memory map keyed by IP. A restart clears them. Two API processes do not share them. `TRUST_PROXY=false` means the limit sees the socket address, which is the proxy if one sits in front and the flag stays false.
+Register (10/minute), login (10/minute), and public leads (20/minute) are counted in `RateLimitBucket`, so every API process on the same database shares them. `TRUST_PROXY=false` means the key is the socket address. Behind a proxy that is the proxy, and every visitor shares one bucket.
 
-Resolution: a shared store, and `TRUST_PROXY=true` only behind a proxy that replaces the forwarded header.
+Resolution: set `TRUST_PROXY=true` only when the proxy replaces `X-Forwarded-For` with the client address.
 
 ### Local asset disk
 
