@@ -1,0 +1,45 @@
+{
+  "name": "@configurator/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "prisma generate && nest build",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "prisma": "prisma"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1191.0",
+    "@configurator/billing": "workspace:*",
+    "@configurator/config-schema": "workspace:*",
+    "@configurator/configuration-engine": "workspace:*",
+    "@configurator/pricing-engine": "workspace:*",
+    "@nestjs/common": "12.7.2",
+    "@nestjs/core": "12.7.2",
+    "@nestjs/platform-express": "12.7.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcrypt": "6.0.0",
+    "dotenv": "18.0.10",
+    "helmet": "9.0.0",
+    "jsonwebtoken": "9.0.3",
+    "multer": "2.5.0",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@types/bcrypt": "6.0.0",
+    "@types/express": "5.0.6",
+    "@types/jsonwebtoken": "9.0.10",
+    "@types/multer": "2.3.0",
+    "@types/node": "24.10.2",
+    "prisma": "7.10.1",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
